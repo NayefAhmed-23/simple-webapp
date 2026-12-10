@@ -1,0 +1,59 @@
+pipeline {
+    agent any
+
+    environment {
+        IMAGE_NAME = 'linux-webapp'
+        IMAGE_TAG = 'v1'
+    }
+
+    stages {
+        stage('Clone Repository') {
+            steps {
+                sh '''
+                    if [ ! -d "simple-webapp/.git" ]; then
+                        git clone https://github.com/NayefAhmed-23/simple-webapp.git
+                    else
+                        cd simple-webapp
+                        git pull
+                    fi
+                '''
+            }
+        }
+
+        stage('Docker Validation') {
+            steps {
+                dir('simple-webapp') {
+                    sh '''
+                        pwd
+                        ls -la
+                        docker --version
+                        docker info
+                        test -f dockerfile
+                    '''
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                dir('simple-webapp') {
+                    sh '''
+                        docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
+                        docker images ${IMAGE_NAME}
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI Pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI Pipeline failed!'
+        }
+    }
+}
+
