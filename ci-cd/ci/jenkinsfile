@@ -1,34 +1,36 @@
+
 pipeline {
     agent any
 
+
+    triggers {
+        githubPush()
+    }
+
     environment {
         IMAGE_NAME = 'linux-webapp'
-        IMAGE_TAG = 'v1'
+        IMAGE_TAG = 'v2'
     }
 
     stages {
         stage('Clone Repository') {
             steps {
-                sh '''
-                    if [ ! -d "simple-webapp/.git" ]; then
-                        git clone https://github.com/NayefAhmed-23/simple-webapp.git
-                    else
-                        cd simple-webapp
-                        git pull
-                    fi
-                '''
+                dir('simple-webapp-deployment') {
+                    git branch: 'main',
+                        url: 'https://github.com/NayefAhmed-23/simple-webapp-deployment.git'
+                }
             }
         }
 
         stage('Docker Validation') {
             steps {
-                dir('simple-webapp') {
+                dir('simple-webapp-deployment') {
                     sh '''
                         pwd
                         ls -la
                         docker --version
                         docker info
-                        test -f dockerfile
+                        test -f Dockerfile
                     '''
                 }
             }
@@ -36,12 +38,19 @@ pipeline {
 
         stage('Build Docker Image') {
             steps {
-                dir('simple-webapp') {
+                dir('simple-webapp-deployment') {
                     sh '''
                         docker build -t ${IMAGE_NAME}:${IMAGE_TAG} .
                         docker images ${IMAGE_NAME}
                     '''
                 }
+            }
+        }
+
+        stage('Trigger CD Pipeline') {
+            steps {
+                build job: 'web-app-cd',
+                      wait: false
             }
         }
     }
@@ -56,4 +65,3 @@ pipeline {
         }
     }
 }
-
