@@ -1,6 +1,14 @@
 pipeline {
     agent any
 
+    options {
+        skipDefaultCheckout(true)
+    }
+
+    triggers {
+        githubPush()
+    }
+
     environment {
         IMAGE_NAME = 'linux-webapp'
         IMAGE_TAG = 'v1'
@@ -9,14 +17,10 @@ pipeline {
     stages {
         stage('Clone Repository') {
             steps {
-                sh '''
-                    if [ ! -d "simple-webapp/.git" ]; then
-                        git clone https://github.com/NayefAhmed-23/simple-webapp.git
-                    else
-                        cd simple-webapp
-                        git pull
-                    fi
-                '''
+                dir('simple-webapp') {
+                    git branch: 'main',
+                        url: 'https://github.com/NayefAhmed-23/simple-webapp.git'
+                }
             }
         }
 
